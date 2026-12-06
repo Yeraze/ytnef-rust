@@ -15,6 +15,10 @@ ytnef       regress/path-traversal.tnef   # C writes ".._ESC1" (from "../ESC1"),
 ytnef-v     regress/path-traversal.tnef   # same
 ytnef-all   regress/path-traversal.tnef   # same
 ytnef-all   rtf.tnef                      # empty subject: C writes hidden ".rtf", Rust "body.rtf"
+ytnef-list  fuzz/vcard-empty-name.tnef    # empty contact name: C ".vcard", Rust "body.vcard"
+ytnef       fuzz/vcard-empty-name.tnef    # same
+ytnef-v     fuzz/vcard-empty-name.tnef    # same
+ytnef-all   fuzz/vcard-empty-name.tnef    # same
 # Embedded TNEF depth: Limits::max_nesting is 8, C recurses 16 deep
 ytnef       regress/nested-tnef.tnef      # saves the level-8 stream as x.dat, C the level-16 one
 ytnef-v     regress/nested-tnef.tnef      # 8 "parse memory block" traces, C 16
@@ -51,6 +55,7 @@ ytnef-all     fuzz/rrule-count-high-byte.tnef
 ytnef         corpus/  C Some("OUT/.        # names lose leading dots
 ytnef-v       corpus/  C Some("OUT/.
 ytnef-all     corpus/  C Some("OUT/.
+ytnef-list    corpus/  C Some(".vcard")   # empty contact name (vcard-empty-name.tnef)
 ytnefprint    corpus/  MAC Binary Encoding
 ytnefprint-v  corpus/  MAC Binary Encoding
 ytnef         corpus/  | DESCRIPTION:     # stray "H" in RTF text
