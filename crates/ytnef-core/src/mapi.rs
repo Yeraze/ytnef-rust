@@ -330,8 +330,8 @@ fn value<'a>(
     let v = match ty {
         pt::BINARY | pt::OBJECT | pt::STRING8 | pt::UNICODE => {
             if !multi {
-                // value count; C assumes 1 and skips it
-                r.u32().map_err(at("value count"))?;
+                // object count; C assumes 1 and skips it
+                r.u32().map_err(at("object count"))?;
             }
             let len = usize::try_from(r.u32().map_err(at("value length"))?).unwrap_or(usize::MAX);
             let v = r.take(len).map_err(at("value"))?;
@@ -452,7 +452,7 @@ mod tests {
         assert_eq!(what(&[1, 0]), "property count");
         assert_eq!(what(&le(&[1])), "property tag");
         assert_eq!(what(&le(&[1, tag(1, pt::LONG | MV_FLAG)])), "value count");
-        assert_eq!(what(&le(&[1, tag(1, pt::STRING8)])), "value count");
+        assert_eq!(what(&le(&[1, tag(1, pt::STRING8)])), "object count");
         assert_eq!(what(&le(&[1, tag(1, pt::STRING8), 1])), "value length");
         assert_eq!(what(&le(&[1, tag(1, pt::STRING8), 1, 5])), "value");
         assert_eq!(what(&le(&[1, tag(1, pt::LONG)])), "32-bit value");

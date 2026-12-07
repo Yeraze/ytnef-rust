@@ -85,6 +85,8 @@ fn fuzz_regressions() {
             "ytnef.c : 468\nERROR Parsing MAPI block\n",
         ),
         ("mapi-no-tag.tnef", "ytnef.c : 480\n"),
+        // a single-valued string's skipped object count, not a value count
+        ("mapi-string-no-object-count.tnef", "ytnef.c : 553\n"),
         ("sent-for-truncated.tnef", "ytnef.c : 706\n"),
         // padding is skipped unchecked, so the block overruns
         (

@@ -71,6 +71,7 @@ fn handler_message(attr: u32, reason: &HandlerError, size: usize, verbose: u32) 
             "name" => 509,
             "name id" => 518,
             "value count" => 530,
+            "object count" => 553,
             "value length" => 557,
             "PT_I2 value" => 594,
             "32-bit value" => 609,
