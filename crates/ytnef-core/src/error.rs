@@ -74,7 +74,7 @@ pub enum HandlerError {
     /// A MAPI read past the end of the block. `what` names the field, as
     /// C's `SIZECHECK` line does: `"property count"`, `"property tag"`,
     /// `"name guid"`, `"name count"`, `"name length"`, `"name"`, `"name id"`,
-    /// `"value count"`, `"value length"`, `"value"` (a variable-length one),
+    /// `"value count"`, `"object count"`, `"value length"`, `"value"` (a variable-length one),
     /// `"PT_I2 value"`, `"32-bit value"`, `"64-bit value"` or `"PT_CLSID value"`.
     #[error("MAPI {what} truncated at byte {offset} (needed {needed})")]
     MapiTruncated {
