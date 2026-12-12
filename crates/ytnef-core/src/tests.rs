@@ -415,6 +415,51 @@ fn mapi_subject_fills_missing_subject() {
     assert_eq!(t.subject, Some(&b"x"[..]));
 }
 
+/// One-property MAPI block: `tag` as PT_UNICODE holding raw bytes `s`.
+fn mapi_unicode(id: u16, s: &[u8]) -> Vec<u8> {
+    let tag = (u32::from(id) << 16) | u32::from(mapi::pt::UNICODE);
+    let mut v = [1u32, tag, 1, u32::try_from(s.len()).unwrap()]
+        .iter()
+        .flat_map(|x| x.to_le_bytes())
+        .collect::<Vec<u8>>();
+    v.extend(s);
+    v.resize(v.len() + (4 - s.len() % 4) % 4, 0xae);
+    v
+}
+
+#[test]
+fn odd_length_unicode_subject_like_c() {
+    // C keeps the UTF-16 byte count (7) as the size of the UTF-8 buffer:
+    // "no" "bo" "/\0" become U+6F6E U+6F62 '/', the odd NUL is dropped,
+    // and the first 7 UTF-8 bytes are normalised
+    let v = b"nobo/\0\0";
+    let want = b"\xe6\xbd\xae\xe6\xbd\xa2_";
+    // attAttachment props before any attAttachRenddata land in `head`
+    let head = ok(&[att(
+        attr::LVL_ATTACHMENT,
+        id::ATTACHMENT,
+        &mapi_unicode(0x0070, v),
+    )]);
+    assert_eq!(head.head.mapi.len(), 1);
+    let message = ok(&[msg(id::MAPI_PROPS, &mapi_unicode(0x0037, v))]);
+    for t in [head, message] {
+        assert_eq!(t.subject, Some(&v[..]));
+        assert_eq!(t.c_subject().as_deref(), Some(&want[..]));
+    }
+    // a cut 3-byte sequence stays cut (C ends on a lone lead byte)
+    let t = ok(&[msg(id::MAPI_PROPS, &mapi_unicode(0x0037, b"nobo\0/\xae"))]);
+    assert_eq!(
+        t.c_subject().as_deref(),
+        Some(&b"\xe6\xbd\xae\xe6\xbd\xa2\xe2"[..])
+    );
+    // an attSubject is kept as stored
+    let t = ok(&[
+        msg(id::MAPI_PROPS, &mapi_unicode(0x0037, v)),
+        msg(id::SUBJECT, b"a/b\0"),
+    ]);
+    assert_eq!(t.c_subject().as_deref(), Some(&b"a/b\0"[..]));
+}
+
 #[test]
 fn bad_mapi_is_a_handler_error() {
     for (attr_id, data) in [

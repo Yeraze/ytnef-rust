@@ -118,6 +118,26 @@ fn fuzz_regressions() {
         ),
         "{out}"
     );
+    // an odd-length PT_UNICODE subject in pre-attachment props: C keeps the
+    // UTF-16 byte count as the UTF-8 length, cutting the converted text
+    for (f, want) in [
+        (
+            "unicode-subject-odd-length.tnef",
+            &b"Subject: \xe6\xbd\xae\xe6\xbd\xa2_\n"[..],
+        ),
+        (
+            "unicode-subject-cut-utf8.tnef",
+            &b"Subject: \xe6\xbd\xae\xe6\xbd\xa2\xe2\n"[..],
+        ),
+    ] {
+        let o = ytnefprint(&[], Some(&format!("fuzz/{f}")));
+        assert_eq!(o.status.code(), Some(0));
+        assert!(
+            o.stdout.windows(want.len()).any(|w| w == want),
+            "{f}: {}",
+            String::from_utf8_lossy(&o.stdout)
+        );
+    }
     // allowlisted: C reads attRenddata flags from the wrong offset
     let out = stdout("fuzz/renddata-mac-binary.tnef");
     assert!(out.contains("     MAC Binary Encoding\n"), "{out}");

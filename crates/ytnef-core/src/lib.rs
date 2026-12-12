@@ -115,6 +115,31 @@ impl<'a> Tnef<'a> {
             None => &mut self.head,
         }
     }
+
+    /// The subject as C holds it. An `attSubject` value is returned as
+    /// stored; one copied from a MAPI property (message, pre-attachment or
+    /// attachment level) is converted like C when `PT_UNICODE` (see
+    /// [`mapi::c_utf8`]), with `\`, `/` and NUL replaced by `_`.
+    pub fn c_subject(&self) -> Option<Vec<u8>> {
+        let s = self.subject?;
+        if self.attributes.iter().any(|a| a.id == attr::id::SUBJECT) {
+            return Some(s.to_vec());
+        }
+        // the property the parser took the subject from
+        let unicode = [&self.mapi, &self.head.mapi]
+            .into_iter()
+            .chain(self.attachments.iter().map(|a| &a.mapi))
+            .flat_map(|m| m.iter())
+            .find(|p| p.values.first().is_some_and(|v| std::ptr::eq(*v, s)))
+            .is_some_and(|p| p.prop_type() == mapi::pt::UNICODE);
+        let mut s = if unicode { mapi::c_utf8(s) } else { s.to_vec() };
+        for c in &mut s {
+            if matches!(*c, b'\\' | b'/' | 0) {
+                *c = b'_';
+            }
+        }
+        Some(s)
+    }
 }
 
 /// Parse a TNEF stream with default [`Options`] except for `limits`.

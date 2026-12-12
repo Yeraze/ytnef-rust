@@ -136,6 +136,22 @@ pub fn utf16(b: &[u8]) -> String {
         .collect()
 }
 
+/// A `PT_UNICODE` value as C holds it: `to_utf8` output (NUL not special,
+/// odd trailing byte dropped, unpaired surrogates as U+FFFD) in a zeroed
+/// buffer, cut or padded to the UTF-16 byte length C keeps as its size.
+pub fn c_utf8(b: &[u8]) -> Vec<u8> {
+    let units = b
+        .chunks_exact(2)
+        .filter_map(|c| c.try_into().ok())
+        .map(u16::from_le_bytes);
+    let mut s = char::decode_utf16(units)
+        .map(|c| c.unwrap_or(char::REPLACEMENT_CHARACTER))
+        .collect::<String>()
+        .into_bytes();
+    s.resize(b.len(), 0);
+    s
+}
+
 /// Convert a `PT_SYSTIME` FILETIME (100 ns ticks since 1601-01-01 UTC, first
 /// 8 bytes little-endian) to a date, like C `MAPISysTimetoDTRSize`. `None`
 /// if fewer than 8 bytes.
@@ -725,6 +741,17 @@ mod tests {
         );
         assert!(props.get_named(subject).is_none());
         assert!(props.get_named(prop_tag(pt::UNICODE, 0x8002)).is_some());
+    }
+
+    #[test]
+    fn c_utf8_like_c() {
+        // whole value converted, then cut or zero-filled to its UTF-16 length
+        assert_eq!(c_utf8(b"A\0b\0\0\0"), b"Ab\0\0\0\0");
+        assert_eq!(c_utf8(b"\xe9\0\xe9\0"), b"\xc3\xa9\xc3\xa9");
+        assert_eq!(c_utf8(b"\x00\x20"), b"\xe2\x80");
+        // odd length: the last byte is dropped, the size stays odd
+        assert_eq!(c_utf8(b"/\0A"), b"/\0\0");
+        assert_eq!(c_utf8(b"nobo/\0\0"), b"\xe6\xbd\xae\xe6\xbd\xa2/");
     }
 
     #[test]
